@@ -14,6 +14,10 @@
   h2 { font-size: 20px; font-weight: 800; margin: 28px 0 12px; } h2::before { content: "✦ "; color: var(--cyan); }
   small { color: #d5c4f2; }
   select { display: block; width: 100%; max-width: 360px; margin-top: 14px; padding: 11px 16px; border-radius: 999px; background: #241a4a; color: inherit; border: 2px solid var(--violet); font: inherit; }
+  input { display: block; box-sizing: border-box; width: 100%; max-width: 360px; margin-top: 14px; padding: 11px 16px; border-radius: 999px; background: #241a4a; color: inherit; border: 2px solid var(--pink); font: inherit; }
+  [hidden] { display: none !important; }
+  iframe { width: 100%; aspect-ratio: 16/9; border: 0; }
+  button { margin-top: auto; padding: 12px; border: 0; border-radius: 999px; background: #e0368c; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
   section { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
   article { background: var(--panel); border: 2px solid #b9a2ff66; border-radius: 22px 6px; overflow: hidden; display: flex; flex-direction: column; transition: transform .2s, box-shadow .2s; }
   article:hover, article:focus-within { transform: translateY(-4px); border-color: var(--pink); box-shadow: 0 0 24px #ff6fb577; }
@@ -28,12 +32,15 @@
 </style>
 <h1>Free Games</h1>
 <small id="updated">Loading...</small>
+<input id="search" type="search" placeholder="Search games and assets" aria-label="Search games and assets">
 <select id="store"><option value="">All stores</option></select>
 <h2>Free assets on Fab</h2>
 <section id="fab"></section>
 <a class="soon" href="https://www.fab.com/channels/unreal-engine?is_free=1&amp;sort_by=-createdAt" target="_blank" rel="noopener">All free Unreal Engine assets</a>
 <h2>Free now</h2><section id="now"></section>
 <h2>Coming soon</h2><section id="soon"></section>
+<h2>Gaming live on YouTube</h2><section id="live"></section>
+<a href="https://www.youtube.com/gaming" target="_blank" rel="noopener">Open YouTube Gaming</a>
 <footer><small>Data: Epic Games Store and <a href="https://www.gamerpower.com">GamerPower</a></small></footer>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -46,6 +53,31 @@ for (let i = 0; i < 16; i++) {
   Object.assign(petal.style, { left: Math.random() * 90 + "vw", animationDuration: 8 + Math.random() * 9 + "s", animationDelay: -Math.random() * 15 + "s" });
   document.body.append(petal);
 }
+
+function search() {
+  const q = $("search").value.trim().toLowerCase();
+  for (const c of document.querySelectorAll("article")) c.hidden = !c.querySelector("h3").textContent.toLowerCase().includes(q);
+}
+$("search").oninput = search;
+
+function video(v) {
+  const box = el("article"), body = el("div");
+  const thumb = el("img", { src: v.image, alt: "", loading: "lazy" });
+  const play = el("button", { type: "button", textContent: "Watch live" });
+  play.onclick = () => {
+    thumb.replaceWith(el("iframe", { src: "https://www.youtube.com/embed/" + encodeURIComponent(v.id) + "?autoplay=1",
+      title: v.title, allow: "autoplay; fullscreen", allowFullscreen: true }));
+    play.remove();
+  };
+  body.append(el("h3", { textContent: v.title }), el("small", { textContent: v.channel }), play);
+  box.append(thumb, body);
+  return box;
+}
+
+fetch("live.json", { cache: "no-store" }).then((r) => r.json()).then((data) => {
+  $("live").replaceChildren(...data.videos.map(video));
+  search();
+}).catch(() => $("live").replaceChildren(el("small", { textContent: "Live list is not available yet." })));
 
 function card(g) {
   const box = el("article"), body = el("div");
@@ -65,12 +97,14 @@ function render() {
       && (!g.end || new Date(g.end) > Date.now()));
     $(id).replaceChildren(...(list.length ? list.map(card) : [el("small", { textContent: "Nothing right now." })]));
   }
+  search();
 }
 
 fetch("fab.json", { cache: "no-store" }).then((r) => r.json()).then((list) => {
   const live = list.filter((g) => new Date(g.end) > Date.now());
   $("fab").replaceChildren(...(live.length ? live.map(card) : [el("small", { textContent: "This list has ended. See the current assets on Fab." }),
     el("a", { href: "https://www.fab.com/limited-time-free", target: "_blank", rel: "noopener", textContent: "Open Fab" })]));
+  search();
 }).catch(() => $("fab").replaceChildren(el("small", { textContent: "Could not load the Fab list." })));
 
 fetch("games.json", { cache: "no-store" }).then((r) => r.json()).then((data) => {
