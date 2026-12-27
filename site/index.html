@@ -5,18 +5,26 @@
 <meta name="theme-color" content="#10141c">
 <title>Free Games</title>
 <link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
 <style>
-  body { margin: 0 auto; max-width: 1100px; padding: 16px; background: #10141c; color: #e8ecf3; font: 15px system-ui, sans-serif; }
-  h1 { margin: 0; font-size: 22px; } h2 { font-size: 16px; margin: 22px 0 10px; }
-  small { color: #93a0b4; }
-  select { width: 100%; max-width: 360px; margin-top: 12px; padding: 10px; border-radius: 8px; background: #1b2230; color: inherit; border: 0; font: inherit; }
-  article { background: #1b2230; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
-  section { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+  :root { color-scheme: dark; --ink: #fff4fb; --pink: #ff6fb5; --violet: #8b6cff; --cyan: #6fe3ff; --panel: #241a4acc; }
+  body { margin: 0 auto; max-width: 1100px; padding: 16px; color: var(--ink); font: 500 15px "M PLUS Rounded 1c", system-ui, sans-serif;
+    background: radial-gradient(circle at 85% 90px, #fff3d6 0 34px, #ffb8dc55 36px, transparent 110px), linear-gradient(#150f36, #3b2066 55%, #7a2f72) fixed #150f36; min-height: 100vh; }
+  h1 { margin: 12px 0 2px; font-size: 38px; font-weight: 800; color: #fff; text-shadow: 3px 3px 0 var(--pink), 0 0 22px var(--violet); }
+  h2 { font-size: 20px; font-weight: 800; margin: 28px 0 12px; } h2::before { content: "✦ "; color: var(--cyan); }
+  small { color: #d5c4f2; }
+  select { display: block; width: 100%; max-width: 360px; margin-top: 14px; padding: 11px 16px; border-radius: 999px; background: #241a4a; color: inherit; border: 2px solid var(--violet); font: inherit; }
+  section { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+  article { background: var(--panel); border: 2px solid #b9a2ff66; border-radius: 22px 6px; overflow: hidden; display: flex; flex-direction: column; transition: transform .2s, box-shadow .2s; }
+  article:hover, article:focus-within { transform: translateY(-4px); border-color: var(--pink); box-shadow: 0 0 24px #ff6fb577; }
   img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
-  article div { padding: 12px; flex: 1; display: flex; flex-direction: column; } article a { margin-top: auto; } article small { margin-bottom: 10px; } h3 { margin: 0 0 4px; font-size: 16px; }
-  a { display: block; margin-top: 10px; padding: 11px; border-radius: 8px; background: #2f7d4f; color: #fff; text-align: center; text-decoration: none; font-weight: 600; }
-  a.soon { background: #3a4560; }
-  footer a { display: inline; background: none; padding: 0; color: #8ab4f8; }
+  article div { padding: 14px; flex: 1; display: flex; flex-direction: column; } h3 { margin: 0 0 4px; font-size: 17px; } article small { margin-bottom: 12px; }
+  a { display: block; margin-top: 10px; padding: 12px; border-radius: 999px; background: linear-gradient(90deg, #e0368c, #6d4bf0); color: #fff; text-align: center; text-decoration: none; font-weight: 800; }
+  article a { margin-top: auto; } a.soon { background: #4a3d7c; }
+  footer a { display: inline; background: none; padding: 0; color: var(--cyan); }
+  .petal { position: fixed; top: -20px; width: 12px; height: 9px; border-radius: 80% 0; background: #ffb7d9; opacity: .7; pointer-events: none; animation: fall linear infinite; }
+  @keyframes fall { to { transform: translate(120px, 110vh) rotate(540deg); } }
+  @media (prefers-reduced-motion: reduce) { .petal { display: none; } article { transition: none; } }
 </style>
 <h1>Free Games</h1>
 <small id="updated">Loading...</small>
@@ -32,6 +40,12 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, props) => Object.assign(document.createElement(tag), props);
 const date = (s) => new Date(s).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 let games = [];
+
+for (let i = 0; i < 16; i++) {
+  const petal = el("span", { className: "petal" });
+  Object.assign(petal.style, { left: Math.random() * 90 + "vw", animationDuration: 8 + Math.random() * 9 + "s", animationDelay: -Math.random() * 15 + "s" });
+  document.body.append(petal);
+}
 
 function card(g) {
   const box = el("article"), body = el("div");
