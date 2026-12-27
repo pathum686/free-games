@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes site/games.json with free games that are live now or coming soon."""
-import json, urllib.request
+import html, json, os, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 EPIC = "https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=LK&allowCountries=LK"
@@ -53,6 +53,36 @@ def gamerpower(data):
             "url": g["open_giveaway_url"],
         }
 
+PAGE = "https://pathum686.github.io/free-games/"
+
+def live():
+    key = os.environ.get("YT_API_KEY")
+    if not key:
+        return
+    old = None
+    try:
+        old = get(PAGE + "live.json")
+        # One search costs 100 of the 10,000 daily quota units, so reuse it for 30 minutes.
+        if (datetime.now(timezone.utc) - datetime.fromisoformat(old["updated"])).total_seconds() < 1800:
+            data = old
+        else:
+            raise ValueError("stale")
+    except Exception:
+        try:
+            query = urllib.parse.urlencode({"part": "snippet", "type": "video", "eventType": "live",
+                "videoCategoryId": "20", "videoEmbeddable": "true", "order": "viewCount", "maxResults": 8, "key": key})
+            items = get("https://www.googleapis.com/youtube/v3/search?" + query)["items"]
+            data = {"updated": datetime.now(timezone.utc).isoformat(), "videos": [{
+                "id": i["id"]["videoId"], "title": html.unescape(i["snippet"]["title"]),
+                "channel": html.unescape(i["snippet"]["channelTitle"]),
+                "image": i["snippet"]["thumbnails"]["medium"]["url"]} for i in items]}
+        except Exception as e:
+            print("YouTube failed:", type(e).__name__)
+            data = old
+    if data:
+        with open("site/live.json", "w") as f:
+            json.dump(data, f)
+
 def main():
     games, errors = [], []
     for name, url, parse in (("Epic", EPIC, epic), ("GamerPower", GAMERPOWER, gamerpower)):
@@ -66,6 +96,7 @@ def main():
     with open("site/games.json", "w") as f:
         json.dump({"updated": datetime.now(timezone.utc).isoformat(), "errors": errors, "games": games}, f)
     print(len(games), "games")
+    live()
 
 if __name__ == "__main__":
     main()
