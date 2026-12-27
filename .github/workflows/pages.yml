@@ -17,6 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 build.py
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
       - run: python3 notify.py
         env:
           WA_PHONE: ${{ secrets.WA_PHONE }}
