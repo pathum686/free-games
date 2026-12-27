@@ -18,6 +18,8 @@
   [hidden] { display: none !important; }
   iframe { width: 100%; aspect-ratio: 16/9; border: 0; }
   button { margin-top: auto; padding: 12px; border: 0; border-radius: 999px; background: #e0368c; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+  nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0; background: #150f36ee; }
+  nav a { margin: 0; padding: 9px 16px; background: #241a4a; } nav a[aria-current] { background: linear-gradient(90deg, #e0368c, #6d4bf0); }
   section { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
   article { background: var(--panel); border: 2px solid #b9a2ff66; border-radius: 22px 6px; overflow: hidden; display: flex; flex-direction: column; transition: transform .2s, box-shadow .2s; }
   article:hover, article:focus-within { transform: translateY(-4px); border-color: var(--pink); box-shadow: 0 0 24px #ff6fb577; }
@@ -30,17 +32,27 @@
   @keyframes fall { to { transform: translate(120px, 110vh) rotate(540deg); } }
   @media (prefers-reduced-motion: reduce) { .petal { display: none; } article { transition: none; } }
 </style>
-<h1>Free Games</h1>
+<nav><a href="#home">Home</a><a href="#games">Free Games</a><a href="#fab">Fab Assets</a><a href="#live">Live</a></nav>
+<h1 id="title">Free Games</h1>
 <small id="updated">Loading...</small>
 <input id="search" type="search" placeholder="Search games and assets" aria-label="Search games and assets">
-<select id="store"><option value="">All stores</option></select>
-<h2>Free assets on Fab</h2>
-<section id="fab"></section>
-<a class="soon" href="https://www.fab.com/channels/unreal-engine?is_free=1&amp;sort_by=-createdAt" target="_blank" rel="noopener">All free Unreal Engine assets</a>
-<h2>Free now</h2><section id="now"></section>
+<select id="store" data-view="games"><option value="">All stores</option></select>
+<div data-view="games"><h2>Free now</h2><section id="now"></section>
 <h2>Coming soon</h2><section id="soon"></section>
-<h2>Gaming live on YouTube</h2><section id="live"></section>
+</div>
+<div data-view="fab"><h2>Free assets on Fab</h2>
+<section id="fab-list"></section>
+<a class="soon" href="https://www.fab.com/channels/unreal-engine?is_free=1&amp;sort_by=-createdAt" target="_blank" rel="noopener">All free Unreal Engine assets</a>
+</div>
+<div data-view="live"><h2>Gaming live on YouTube</h2><section id="live-list"></section>
 <a href="https://www.youtube.com/gaming" target="_blank" rel="noopener">Open YouTube Gaming</a>
+</div>
+<div data-view="home">
+  <p>Free games, free Fab assets and gaming live streams in one place.</p>
+  <section>
+    <a href="#games">Browse free games</a><a href="#fab">Browse Fab assets</a><a href="#live">Watch live</a>
+  </section>
+</div>
 <footer><small>Data: Epic Games Store and <a href="https://www.gamerpower.com">GamerPower</a></small></footer>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -75,9 +87,23 @@ function video(v) {
 }
 
 fetch("live.json", { cache: "no-store" }).then((r) => r.json()).then((data) => {
-  $("live").replaceChildren(...data.videos.map(video));
+  $("live-list").replaceChildren(...data.videos.map(video));
   search();
-}).catch(() => $("live").replaceChildren(el("small", { textContent: "Live list is not available yet." })));
+}).catch(() => $("live-list").replaceChildren(el("small", { textContent: "Live list is not available yet." })));
+
+const titles = { home: "Free Games", games: "Free games", fab: "Fab assets", live: "Gaming live" };
+function show() {
+  const page = location.hash.slice(1) in titles ? location.hash.slice(1) : "home";
+  for (const v of document.querySelectorAll("[data-view]")) v.hidden = v.dataset.view !== page;
+  for (const a of document.querySelectorAll("nav a")) a.toggleAttribute("aria-current", a.hash === "#" + page);
+  $("search").hidden = page !== "games" && page !== "fab";
+  $("title").textContent = titles[page];
+  document.querySelectorAll("iframe").forEach((f) => { if (page !== "live") f.src = "about:blank"; });
+  $("search").value = "";
+  search();
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", show);
 
 function card(g) {
   const box = el("article"), body = el("div");
@@ -100,12 +126,14 @@ function render() {
   search();
 }
 
+show();
+
 fetch("fab.json", { cache: "no-store" }).then((r) => r.json()).then((list) => {
   const live = list.filter((g) => new Date(g.end) > Date.now());
-  $("fab").replaceChildren(...(live.length ? live.map(card) : [el("small", { textContent: "This list has ended. See the current assets on Fab." }),
+  $("fab-list").replaceChildren(...(live.length ? live.map(card) : [el("small", { textContent: "This list has ended. See the current assets on Fab." }),
     el("a", { href: "https://www.fab.com/limited-time-free", target: "_blank", rel: "noopener", textContent: "Open Fab" })]));
   search();
-}).catch(() => $("fab").replaceChildren(el("small", { textContent: "Could not load the Fab list." })));
+}).catch(() => $("fab-list").replaceChildren(el("small", { textContent: "Could not load the Fab list." })));
 
 fetch("games.json", { cache: "no-store" }).then((r) => r.json()).then((data) => {
   games = data.games;
