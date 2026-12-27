@@ -22,7 +22,7 @@
 <small id="updated">Loading...</small>
 <select id="store"><option value="">All stores</option></select>
 <h2>Free assets on Fab</h2>
-<a href="https://www.fab.com/limited-time-free" target="_blank" rel="noopener">Limited-time free assets</a>
+<section id="fab"></section>
 <a class="soon" href="https://www.fab.com/channels/unreal-engine?is_free=1&amp;sort_by=-createdAt" target="_blank" rel="noopener">All free Unreal Engine assets</a>
 <h2>Free now</h2><section id="now"></section>
 <h2>Coming soon</h2><section id="soon"></section>
@@ -52,6 +52,12 @@ function render() {
     $(id).replaceChildren(...(list.length ? list.map(card) : [el("small", { textContent: "Nothing right now." })]));
   }
 }
+
+fetch("fab.json", { cache: "no-store" }).then((r) => r.json()).then((list) => {
+  const live = list.filter((g) => new Date(g.end) > Date.now());
+  $("fab").replaceChildren(...(live.length ? live.map(card) : [el("small", { textContent: "This list has ended. See the current assets on Fab." }),
+    el("a", { href: "https://www.fab.com/limited-time-free", target: "_blank", rel: "noopener", textContent: "Open Fab" })]));
+}).catch(() => $("fab").replaceChildren(el("small", { textContent: "Could not load the Fab list." })));
 
 fetch("games.json", { cache: "no-store" }).then((r) => r.json()).then((data) => {
   games = data.games;
